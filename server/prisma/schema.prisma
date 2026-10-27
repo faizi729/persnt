@@ -1,0 +1,33 @@
+// Prisma schema for the plans proxy.
+//
+// One model. Tasks never reach the server — they live in the phone's SQLite
+// database — so `User` is the only thing Postgres knows about.
+//
+//   npx prisma generate                                        # refresh the client
+//   npx prisma migrate deploy                                  # apply migrations
+//   npx prisma migrate diff --from-config-datasource \
+//     --to-schema-datamodel prisma/schema.prisma --script      # see what changed
+//
+// The table lives in the `plans` schema, not `public`: Supabase exposes `public`
+// over PostgREST and the anon key is public, so a table of password hashes must
+// never be reachable there.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["plans"]
+}
+
+model User {
+  id           String   @id @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("users")
+  @@schema("plans")
+}
